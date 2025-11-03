@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Event Management Platform</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: "Poppins", sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background: #f7f9fc;
+    color: #333;
+  }
+
+  header {
+    background: linear-gradient(135deg, #007bff, #00c6ff);
+    color: white;
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+  }
+
+  #searchBar {
+    padding: 8px 12px;
+    border-radius: 20px;
+    border: none;
+    outline: none;
+    width: 250px;
+    transition: 0.3s;
+  }
+
+  #searchBar:focus {
+    width: 300px;
+    box-shadow: 0 0 5px #fff;
+  }
+
+  main {
+    padding: 30px;
+  }
+
+  .event-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 20px;
+  }
+
+  .event-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s;
+  }
+
+  .event-card:hover {
+    transform: translateY(-5px);
+  }
+
+  .event-card h3 {
+    margin-top: 0;
+    color: #007bff;
+  }
+
+  .btn {
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .btn:hover {
+    background: #0056b3;
+  }
+
+  #addEventBtn {
+    background: #00c851;
+    margin-left: 10px;
+  }
+
+  #addEventBtn:hover {
+    background: #00933b;
+  }
+
+  /* Modal Styles */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+
+  .modal-content {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 400px;
+    animation: slideDown 0.3s ease;
+  }
+
+  @keyframes slideDown {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-content input, .modal-content textarea {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+
+  .close {
+    float: right;
+    font-size: 1.2em;
+    cursor: pointer;
+    color: #888;
+  }
+
+  .close:hover {
+    color: #000;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Event Management Platform</h1>
+  <div>
+    <input type="text" id="searchBar" placeholder="Search events..." />
+    <button id="addEventBtn" class="btn">+ Add Event</button>
+  </div>
+</header>
+
+<main>
+  <section class="event-grid" id="eventList">
+    <!-- Events will be added dynamically -->
+  </section>
+</main>
+
+<!-- Add Event Modal -->
+<div class="modal" id="eventModal">
+  <div class="modal-content">
+    <span class="close" id="closeModal">&times;</span>
+    <h2>Add New Event</h2>
+    <input type="text" id="eventTitle" placeholder="Event Title" required />
+    <input type="date" id="eventDate" required />
+    <textarea id="eventDesc" placeholder="Event Description" rows="3"></textarea>
+    <button class="btn" id="saveEventBtn">Save Event</button>
+  </div>
+</div>
+
+<!-- Event Details Modal -->
+<div class="modal" id="detailsModal">
+  <div class="modal-content">
+    <span class="close" id="closeDetails">&times;</span>
+    <h2 id="detailTitle"></h2>
+    <p><strong>Date:</strong> <span id="detailDate"></span></p>
+    <p id="detailDesc"></p>
+  </div>
+</div>
+
+<script>
+  const events = [
+    { title: "Tech Conference 2025", date: "2025-12-01", desc: "An event for tech enthusiasts to network and learn about new innovations." },
+    { title: "Music Fest", date: "2025-11-20", desc: "A celebration of live music, food, and art." },
+    { title: "Startup Pitch Day", date: "2025-12-10", desc: "Pitch your startup idea to investors and industry experts." },
+  ];
+
+  const eventList = document.getElementById("eventList");
+  const searchBar = document.getElementById("searchBar");
+  const addEventBtn = document.getElementById("addEventBtn");
+  const eventModal = document.getElementById("eventModal");
+  const closeModal = document.getElementById("closeModal");
+  const saveEventBtn = document.getElementById("saveEventBtn");
+  const detailsModal = document.getElementById("detailsModal");
+  const closeDetails = document.getElementById("closeDetails");
+
+  function renderEvents(filter = "") {
+    eventList.innerHTML = "";
+    events
+      .filter(ev => ev.title.toLowerCase().includes(filter.toLowerCase()))
+      .forEach((ev, index) => {
+        const card = document.createElement("div");
+        card.className = "event-card";
+        card.innerHTML = `
+          <h3>${ev.title}</h3>
+          <p><strong>Date:</strong> ${ev.date}</p>
+          <button class="btn" onclick="viewDetails(${index})">View Details</button>
+        `;
+        eventList.appendChild(card);
+      });
+  }
+
+  function viewDetails(index) {
+    const ev = events[index];
+    document.getElementById("detailTitle").textContent = ev.title;
+    document.getElementById("detailDate").textContent = ev.date;
+    document.getElementById("detailDesc").textContent = ev.desc;
+    detailsModal.style.display = "flex";
+  }
+
+  // Search functionality
+  searchBar.addEventListener("input", e => renderEvents(e.target.value));
+
+  // Add new event modal
+  addEventBtn.onclick = () => eventModal.style.display = "flex";
+  closeModal.onclick = () => eventModal.style.display = "none";
+  closeDetails.onclick = () => detailsModal.style.display = "none";
+
+  // Save new event
+  saveEventBtn.onclick = () => {
+    const title = document.getElementById("eventTitle").value.trim();
+    const date = document.getElementById("eventDate").value;
+    const desc = document.getElementById("eventDesc").value.trim();
+
+    if (!title || !date) {
+      alert("Please enter title and date!");
+      return;
+    }
+
+    events.push({ title, date, desc });
+    renderEvents();
+    eventModal.style.display = "none";
+    document.getElementById("eventTitle").value = "";
+    document.getElementById("eventDate").value = "";
+    document.getElementById("eventDesc").value = "";
+  };
+
+  // Close modal on background click
+  window.onclick = (e) => {
+    if (e.target === eventModal) eventModal.style.display = "none";
+    if (e.target === detailsModal) detailsModal.style.display = "none";
+  };
+
+  // Initial render
+  renderEvents();
+</script>
+
+</body>
+</html>
